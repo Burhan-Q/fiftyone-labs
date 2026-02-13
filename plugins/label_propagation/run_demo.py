@@ -1,5 +1,4 @@
 import os
-import webbrowser
 
 import fiftyone as fo
 import fiftyone.zoo as foz
@@ -20,15 +19,14 @@ dataset = foz.load_zoo_dataset(
 dataset.persistent = True
 
 SELECT_SEQUENCES = ["dogs-jump"]
-# TODO(neeraja): support multiple sequences
-dataset = dataset.match_tags(SELECT_SEQUENCES)
-dataset = dataset.match(F("frame_number").to_int() < 9)
+view = dataset.match_tags(SELECT_SEQUENCES)
+view = view.match(F("frame_number").to_int() < 9)
 
-session = fo.launch_app(dataset, remote=True)
-webbrowser.open(f"http://localhost:5151")
+session = fo.launch_app(view)
 
 print("\n--------------------------------")
 print("Annotate some frames and propagate with the operator")
 print("--------------------------------\n")
 
-session.wait()
+input("Press Enter to close the app...")
+session.close()
