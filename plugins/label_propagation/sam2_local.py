@@ -19,6 +19,7 @@ import fiftyone.core.labels as fol
 import fiftyone.core.media as focm
 import fiftyone.core.models as fom
 import fiftyone.core.utils as fou
+import fiftyone.core.storage as fos
 import fiftyone.utils.sam as fosam
 from fiftyone.utils.sam2 import (
     SegmentAnything2VideoModel as FiftyOneSegmentAnything2VideoModel,
@@ -35,6 +36,10 @@ sam2 = fou.lazy_import("sam2", callback=lambda: fou.ensure_import("sam2"))
 samg = fou.lazy_import("sam2.automatic_mask_generator")
 smip = fou.lazy_import("sam2.sam2_image_predictor")
 smutil = fou.lazy_import("sam2.utils.misc")
+
+
+def _get_local_path(sample_or_frame):
+    return sample_or_frame.filepath if fos.is_local(sample_or_frame.filepath) else sample_or_frame.local_path
 
 
 def _to_abs_mask(mask, abs_box, img_width, img_height):
@@ -705,10 +710,9 @@ def load_fiftyone_video_frames_from_image_files(
 
     Temp dir is removed on return.
     """
-    # TODO(neeraja): test with teams
     with tempfile.TemporaryDirectory(prefix="fo_sam2_frames_") as tmpdir:
         frame_filepaths = [
-            sample.frames[ii].filepath for ii in sorted(sample.frames.keys())
+            _get_local_path(sample.frames[ii]) for ii in sorted(sample.frames.keys())
         ]
 
         for idx, frame_filepath in enumerate(frame_filepaths):

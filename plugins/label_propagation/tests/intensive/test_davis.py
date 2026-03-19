@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
+from requests import session
 from scipy.stats import spearmanr, pearsonr
 
 import fiftyone as fo
@@ -303,6 +304,8 @@ def test_propagate_labels_video(partially_labeled_video_dataset_view):
         )
     ]
     assert np.min(areas) > 0.1
+
+    # TODO(neeraja): get this to pass for Teams
 
     # TODO(neeraja): add evaluation [in a follow-up PR]
 
