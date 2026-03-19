@@ -38,6 +38,32 @@ def image_dataset_view():
 
 
 @pytest.fixture
+def video_dataset_view():
+    dataset = foz.load_zoo_dataset(
+        "https://github.com/voxel51/davis-2017",
+        dataset_name="davis-2017-video-validation",
+        split="validation",
+        format="video",
+    )
+    SELECT_SEQUENCES = ["bike-packing", "bmx-trees"]
+    dataset_view = dataset.match_tags(SELECT_SEQUENCES)
+    dataset_view.match_frames(F("frame_number") <= 4).keep_frames()
+
+    cloud_dir = "gs://voxel51-test/DAVIS-2017/"
+    rel_dir = "/".join(dataset.first()['filepath'].split('/')[:-2])
+
+    fos.upload_media(
+        dataset_view,
+        cloud_dir,
+        rel_dir=rel_dir,
+        update_filepaths=True,  # reflects new paths
+        overwrite=False,  # but doesn't overwrite cloud media
+        progress=True,
+    )
+    return dataset_view
+
+
+@pytest.fixture
 def partially_labeled_image_dataset_view(image_dataset_view):
     if "labels_test" in image_dataset_view._dataset.get_field_schema():
         image_dataset_view._dataset.delete_sample_field(
@@ -76,6 +102,31 @@ def partially_labeled_image_dataset_view(image_dataset_view):
         exemplar_sample.save()
 
     return image_dataset_view
+
+
+@pytest.fixture
+def partially_labeled_video_dataset_view(video_dataset_view):
+    if (
+        "labels_test"
+        not in video_dataset_view._dataset.get_frame_field_schema()
+    ):
+        video_dataset_view._dataset.add_frame_field(
+            "labels_test",
+            fo.EmbeddedDocumentField,
+            embedded_doc_type=fo.Detections,
+        )
+    (
+        video_dataset_view.match_frames(F("frame_number") > 1)
+        .set_field("frames.labels_test", fo.Detections(detections=[]))
+        .save()
+    )
+    (
+        video_dataset_view.match_frames(F("frame_number") == 1)
+        .set_field("frames.labels_test", F("ground_truth"))
+        .save()
+    )
+
+    return video_dataset_view
 
 
 def test_propagate_labels_image(partially_labeled_image_dataset_view):
