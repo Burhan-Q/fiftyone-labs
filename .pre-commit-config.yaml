@@ -56,11 +56,12 @@ repos:
     hooks:
       - id: pylint
         name: pylint
-        language: system
+        language: python
         files: \.py$
         entry: pylint
         args: ["--errors-only"]
         exclude: index.umd.js
+        additional_dependencies: [pylint]
   - repo: local
     hooks:
       - id: ipynb-strip
